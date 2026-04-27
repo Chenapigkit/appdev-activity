@@ -1,9 +1,28 @@
+<?php
+include('db.php'); // uses $pdo
+
+// 🔥 DELETE
+if (isset($_GET['delete'])) {
+    $id = $_GET['delete'];
+
+    $stmt = $pdo->prepare("DELETE FROM students WHERE id = ?");
+    $stmt->execute([$id]);
+
+    header("Location: index.php");
+    exit();
+}
+
+// 🔥 SELECT DATA
+$stmt = $pdo->prepare("SELECT * FROM students");
+$stmt->execute();
+$students = $stmt->fetchAll();
+?>
+
 <!DOCTYPE html>
 <html>
 <head>
     <title>Student Records</title>
 
-    <!-- 🔥 Simple Modern UI -->
     <style>
         body {
             font-family: Arial;
@@ -22,7 +41,6 @@
 
         h1 {
             text-align: center;
-            margin-bottom: 20px;
         }
 
         table {
@@ -44,28 +62,30 @@
             background: #f2f2f2;
         }
 
-        tr:hover {
-            background: #e6f7ff;
-        }
-
         .delete-btn {
-            background: #ff4d4d;
+            background: red;
             color: white;
             border: none;
-            padding: 8px 14px;
-            border-radius: 6px;
+            padding: 6px 10px;
+            border-radius: 5px;
             cursor: pointer;
-            transition: 0.3s;
         }
 
         .delete-btn:hover {
-            background: #cc0000;
+            background: darkred;
         }
 
-        .header-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        .edit-btn {
+            background: #ffc107;
+            color: black;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .edit-btn:hover {
+            background: #e0a800;
         }
 
         .search-box {
@@ -73,54 +93,103 @@
             border-radius: 6px;
             border: 1px solid #ccc;
         }
-    </style>
 
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 70%;
+            margin: 30px auto 0;
+        }
+    </style>
 </head>
+
 <body>
 
-<div class="container">
+<!-- 🔥 TOP BAR -->
+<div class="top-bar">
+    <h1>Student Records</h1>
 
-    <div class="header-bar">
-        <h1>Student Records</h1>
-        <input type="text" class="search-box" placeholder="Search..." onkeyup="searchTable(this)">
+    <div>
+        <a href="create.php">
+            <button style="
+                background: #28a745;
+                color: white;
+                border: none;
+                padding: 8px 14px;
+                border-radius: 6px;
+                cursor: pointer;
+                margin-right: 10px;
+            ">
+                + Add Student
+            </button>
+        </a>
+
+        <input type="text" class="search-box" onkeyup="searchTable(this)" placeholder="Search...">
     </div>
+</div>
+
+<!-- 🔥 TABLE -->
+<div class="container">
 
     <table id="studentTable">
         <thead>
             <tr>
                 <th>ID</th>
                 <th>Name</th>
+                <th>Email</th>
+                <th>Course</th>
                 <th>Action</th>
             </tr>
         </thead>
 
         <tbody>
-            <?php while($row = $result->fetch_assoc()): ?>
-            <tr>
-                <td><?= $row['id']; ?></td>
-                <td><?= $row['name']; ?></td>
-                <td>
-                    <a href="?delete=<?= $row['id']; ?>"
-                       onclick="return confirm('Delete this record?')">
-                        <button class="delete-btn">Delete</button>
-                    </a>
-                </td>
-            </tr>
-            <?php endwhile; ?>
+            <?php if (count($students) > 0): ?>
+                <?php foreach ($students as $row): ?>
+                    <tr>
+                        <td><?= $row['id']; ?></td>
+                        <td><?= $row['name']; ?></td>
+                        <td><?= $row['email']; ?></td>
+                        <td><?= $row['course']; ?></td>
+                        <td>
+
+                            <!-- ✏️ EDIT BUTTON -->
+                            <a href="edit.php?id=<?= $row['id']; ?>">
+                                <button class="edit-btn">Edit</button>
+                            </a>
+
+                            <!-- 🗑 DELETE BUTTON -->
+                            <a href="?delete=<?= $row['id']; ?>"
+                               onclick="return confirm('Delete this record?')">
+                                <button class="delete-btn">Delete</button>
+                            </a>
+
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <tr>
+                    <td colspan="5">No records found</td>
+                </tr>
+            <?php endif; ?>
         </tbody>
     </table>
 
 </div>
 
-<!-- 🔍 Search Function -->
 <script>
 function searchTable(input) {
     let filter = input.value.toLowerCase();
     let rows = document.querySelectorAll("#studentTable tbody tr");
 
     rows.forEach(row => {
-        let text = row.innerText.toLowerCase();
-        row.style.display = text.includes(filter) ? "" : "none";
+        row.style.display = row.innerText.toLowerCase().includes(filter) ? "" : "none";
     });
 }
 </script>
